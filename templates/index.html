@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fashion MNIST Classifier - MLflow Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-section.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .upload-btn {
+            display: inline-block;
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .upload-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .file-name {
+            margin-top: 15px;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .predict-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            display: none;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .predict-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-section {
+            display: none;
+            margin-top: 30px;
+            padding: 30px;
+            background: #f8f9ff;
+            border-radius: 15px;
+        }
+
+        .result-section.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .image-preview {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .image-preview img {
+            max-width: 200px;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .prediction-result {
+            text-align: center;
+        }
+
+        .predicted-class {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            margin: 20px 0;
+        }
+
+        .confidence {
+            font-size: 1.3em;
+            color: #764ba2;
+            margin-bottom: 30px;
+        }
+
+        .top3-predictions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .prediction-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .prediction-item.top {
+            border: 2px solid #667eea;
+        }
+
+        .prediction-item .class-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .prediction-item .confidence-bar {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .prediction-item .confidence-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.5s ease;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            display: none;
+            padding: 15px;
+            background: #fee;
+            color: #c33;
+            border-radius: 10px;
+            margin-top: 20px;
+            border: 2px solid #fcc;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .info-box {
+            background: #e8f4f8;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-box h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+            color: #555;
+        }
+
+        .info-box li {
+            margin: 5px 0;
+        }
+
+        .model-info-box {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 2px solid #667eea;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .model-info-box h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .model-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .model-info-item {
+            background: white;
+            padding: 12px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .model-info-item .label {
+            font-size: 0.85em;
+            color: #666;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .model-info-item .value {
+            font-size: 1em;
+            color: #333;
+            font-weight: 500;
+            word-break: break-word;
+        }
+
+        .model-info-item .value.metric {
+            color: #764ba2;
+            font-weight: bold;
+        }
+
+        .model-info-toggle {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            margin-top: 10px;
+            transition: background 0.3s ease;
+        }
+
+        .model-info-toggle:hover {
+            background: #764ba2;
+        }
+
+        .model-info-details {
+            display: none;
+            margin-top: 15px;
+        }
+
+        .model-info-details.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Fashion MNIST Classifier</h1>
+            <p>MLflow Model Demo - Databricks UC</p>
+        </div>
+
+        <div class="content">
+            {% if model_info %}
+            <div class="model-info-box">
+                <h3>Thông Tin Model</h3>
+                <div class="model-info-grid">
+                    <div class="model-info-item">
+                        <div class="label">Model Name</div>
+                        <div class="value">{{ model_info.model_name }}</div>
+                    </div>
+                    <div class="model-info-item">
+                        <div class="label">Model Version</div>
+                        <div class="value">{{ model_info.model_version }}</div>
+                    </div>
+                    <div class="model-info-item">
+                        <div class="label">Alias</div>
+                        <div class="value">{{ model_info.model_alias }}</div>
+                    </div>
+                    <div class="model-info-item">
+                        <div class="label">Run Name</div>
+                        <div class="value">{{ model_info.run_name }}</div>
+                    </div>
+                    {% if model_info.metrics and model_info.metrics.test_accuracy %}
+                    <div class="model-info-item">
+                        <div class="label">Test Accuracy</div>
+                        <div class="value metric">{{ "%.2f"|format(model_info.metrics.test_accuracy * 100) }}%</div>
+                    </div>
+                    {% endif %}
+                    {% if model_info.metrics and model_info.metrics.test_loss %}
+                    <div class="model-info-item">
+                        <div class="label">Test Loss</div>
+                        <div class="value metric">{{ "%.4f"|format(model_info.metrics.test_loss) }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+                <button class="model-info-toggle" onclick="toggleModelDetails()">
+                    <span id="toggleText">Chi Tiết Build model</span>
+                </button>
+                <div class="model-info-details" id="modelDetails">
+                    <div class="model-info-grid" style="margin-top: 15px;">
+                        <div class="model-info-item">
+                            <div class="label">Run ID</div>
+                            <div class="value" style="font-size: 0.85em;">{{ model_info.run_id }}</div>
+                        </div>
+                        <div class="model-info-item">
+                            <div class="label">Experiment ID</div>
+                            <div class="value" style="font-size: 0.85em;">{{ model_info.experiment_id }}</div>
+                        </div>
+                        <div class="model-info-item">
+                            <div class="label">Model URI</div>
+                            <div class="value" style="font-size: 0.85em; word-break: break-all;">{{ model_info.model_uri }}</div>
+                        </div>
+                        <div class="model-info-item">
+                            <div class="label">Status</div>
+                            <div class="value">{{ model_info.status }}</div>
+                        </div>
+                        {% if model_info.params %}
+                        <div class="model-info-item" style="grid-column: 1 / -1;">
+                            <div class="label">Hyperparameters</div>
+                            <div class="value" style="font-size: 0.9em; margin-top: 8px;">
+                                {% for key, value in model_info.params.items() %}
+                                <div style="margin: 3px 0;"><strong>{{ key }}:</strong> {{ value }}</div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="info-box">
+                <h3>Hướng dẫn:</h3>
+                <ul>
+                    <li>Upload một ảnh quần áo/phụ kiện (T-shirt, quần, giày, túi xách, v.v.)</li>
+                    <li>Ảnh sẽ được tự động resize về 28x28 pixels và chuyển sang grayscale</li>
+                    <li>Model CNN sẽ phân loại ảnh vào một trong 10 danh mục Fashion MNIST</li>
+                    <li>Kết quả sẽ hiển thị class dự đoán và độ tin cậy (confidence)</li>
+                </ul>
+            </div>
+
+            <div class="upload-section" id="uploadSection">
+                <h2>Upload Ảnh</h2>
+                <p style="margin: 20px 0; color: #666;">
+                    Kéo thả ảnh vào đây hoặc click để chọn file
+                </p>
+                <div class="file-input-wrapper">
+                    <input type="file" id="imageInput" accept="image/*">
+                    <label for="imageInput" class="upload-btn">Chọn Ảnh</label>
+                </div>
+                <div class="file-name" id="fileName"></div>
+            </div>
+
+            <button class="predict-btn" id="predictBtn" onclick="predictImage()">
+                Dự Đoán
+            </button>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 15px; color: #667eea;">Đang xử lý...</p>
+            </div>
+
+            <div class="error" id="error"></div>
+
+            <div class="result-section" id="resultSection">
+                <div class="image-preview">
+                    <img id="previewImage" src="" alt="Preview">
+                </div>
+                <div class="prediction-result">
+                    <div class="predicted-class" id="predictedClass"></div>
+                    <div class="confidence" id="confidence"></div>
+                    <h3 style="margin-bottom: 15px;">Top 3 Dự Đoán:</h3>
+                    <div class="top3-predictions" id="top3Predictions"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+
+        // File input change handler
+        document.getElementById('imageInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                handleFileSelect(file);
+            }
+        });
+
+        // Drag and drop handlers
+        const uploadSection = document.getElementById('uploadSection');
+        
+        uploadSection.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+
+        uploadSection.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+        });
+
+        uploadSection.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                handleFileSelect(file);
+                document.getElementById('imageInput').files = e.dataTransfer.files;
+            }
+        });
+
+        function handleFileSelect(file) {
+            selectedFile = file;
+            document.getElementById('fileName').textContent = `Đã chọn: ${file.name}`;
+            document.getElementById('predictBtn').style.display = 'block';
+            document.getElementById('resultSection').classList.remove('show');
+            document.getElementById('error').classList.remove('show');
+
+            // Preview image
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('previewImage').src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function predictImage() {
+            if (!selectedFile) {
+                showError('Vui lòng chọn một ảnh trước!');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('image', selectedFile);
+
+            // Show loading
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('predictBtn').disabled = true;
+            document.getElementById('resultSection').classList.remove('show');
+            document.getElementById('error').classList.remove('show');
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Có lỗi xảy ra');
+                }
+
+                // Display results
+                document.getElementById('predictedClass').textContent = data.predicted_class;
+                document.getElementById('confidence').textContent = 
+                    `Độ tin cậy: ${(data.confidence * 100).toFixed(2)}%`;
+
+                // Display top 3 predictions
+                const top3Container = document.getElementById('top3Predictions');
+                top3Container.innerHTML = '';
+                
+                data.top3.forEach((pred, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'prediction-item' + (index === 0 ? ' top' : '');
+                    item.innerHTML = `
+                        <div class="class-name">${pred.class}</div>
+                        <div>${(pred.confidence * 100).toFixed(2)}%</div>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: ${pred.confidence * 100}%"></div>
+                        </div>
+                    `;
+                    top3Container.appendChild(item);
+                });
+
+                // Update preview image with processed image
+                if (data.image_base64) {
+                    document.getElementById('previewImage').src = 
+                        'data:image/png;base64,' + data.image_base64;
+                }
+
+                document.getElementById('resultSection').classList.add('show');
+
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                document.getElementById('loading').classList.remove('show');
+                document.getElementById('predictBtn').disabled = false;
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = 'Lỗi: ' + message;
+            errorDiv.classList.add('show');
+        }
+
+        function toggleModelDetails() {
+            const details = document.getElementById('modelDetails');
+            const toggleText = document.getElementById('toggleText');
+            if (details.classList.contains('show')) {
+                details.classList.remove('show');
+                toggleText.textContent = 'Xem Chi Tiết';
+            } else {
+                details.classList.add('show');
+                toggleText.textContent = 'Thu Gọn';
+            }
+        }
+    </script>
+</body>
+</html>
+
