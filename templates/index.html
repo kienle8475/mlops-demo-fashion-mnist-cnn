@@ -342,11 +342,65 @@
             cursor: pointer;
             font-size: 0.9em;
             margin-top: 10px;
+            margin-right: 10px;
             transition: background 0.3s ease;
         }
 
         .model-info-toggle:hover {
             background: #764ba2;
+        }
+
+        .reload-model-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-weight: 600;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .reload-model-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .reload-model-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            opacity: 0.6;
+        }
+
+        .reload-status {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            display: none;
+            font-size: 0.9em;
+        }
+
+        .reload-status.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .reload-status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .reload-status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
         }
 
         .model-info-details {
@@ -401,9 +455,15 @@
                     </div>
                     {% endif %}
                 </div>
-                <button class="model-info-toggle" onclick="toggleModelDetails()">
-                    <span id="toggleText">Chi Tiết Build model</span>
-                </button>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px;">
+                    <button class="reload-model-btn" id="reloadModelBtn" onclick="reloadModel()">
+                        <span id="reloadBtnText">Reload Model</span>
+                    </button>
+                    <button class="model-info-toggle" onclick="toggleModelDetails()">
+                        <span id="toggleText">Chi Tiết Build model</span>
+                    </button>
+                </div>
+                <div class="reload-status" id="reloadStatus"></div>
                 <div class="model-info-details" id="modelDetails">
                     <div class="model-info-grid" style="margin-top: 15px;">
                         <div class="model-info-item">
@@ -436,16 +496,6 @@
                 </div>
             </div>
             {% endif %}
-
-            <div class="info-box">
-                <h3>Hướng dẫn:</h3>
-                <ul>
-                    <li>Upload một ảnh quần áo/phụ kiện (T-shirt, quần, giày, túi xách, v.v.)</li>
-                    <li>Ảnh sẽ được tự động resize về 28x28 pixels và chuyển sang grayscale</li>
-                    <li>Model CNN sẽ phân loại ảnh vào một trong 10 danh mục Fashion MNIST</li>
-                    <li>Kết quả sẽ hiển thị class dự đoán và độ tin cậy (confidence)</li>
-                </ul>
-            </div>
 
             <div class="upload-section" id="uploadSection">
                 <h2>Upload Ảnh</h2>
@@ -613,6 +663,50 @@
             } else {
                 details.classList.add('show');
                 toggleText.textContent = 'Thu Gọn';
+            }
+        }
+
+        async function reloadModel() {
+            const reloadBtn = document.getElementById('reloadModelBtn');
+            const reloadBtnText = document.getElementById('reloadBtnText');
+            const reloadStatus = document.getElementById('reloadStatus');
+
+            // Disable button and show loading
+            reloadBtn.disabled = true;
+            reloadBtnText.textContent = 'Đang reload...';
+            reloadStatus.classList.remove('show', 'success', 'error');
+
+            try {
+                const response = await fetch('/reload-model', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Có lỗi xảy ra khi reload model');
+                }
+
+                // Show success message
+                reloadStatus.textContent = `✅ ${data.message} - Version: ${data.model_info.model_version}`;
+                reloadStatus.className = 'reload-status show success';
+
+                // Reload page after 2 seconds to show updated model info
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
+
+            } catch (error) {
+                // Show error message
+                reloadStatus.textContent = `Lỗi: ${error.message}`;
+                reloadStatus.className = 'reload-status show error';
+            } finally {
+                // Re-enable button
+                reloadBtn.disabled = false;
+                reloadBtnText.textContent = 'Reload Model';
             }
         }
     </script>

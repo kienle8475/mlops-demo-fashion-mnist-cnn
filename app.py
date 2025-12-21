@@ -319,6 +319,41 @@ def model_info_endpoint():
         }), 500
 
 
+@app.route('/reload-model', methods=['POST'])
+def reload_model():
+    """
+    Reload model from Databricks UC
+    Useful when new model version is deployed
+    Clears cached model and reloads from registry
+    """
+    global model, model_info
+    
+    try:
+        print("Reloading model from Databricks UC...")
+        
+        # Reset cache
+        model = None
+        model_info = None
+        
+        # Reload model
+        load_model()
+        info = get_model_info()
+        
+        print(f"Model reloaded successfully! Version: {info.get('model_version')}")
+        
+        return jsonify({
+            'status': 'success',
+            'message': 'Model reloaded successfully',
+            'model_info': info
+        })
+    except Exception as e:
+        print(f"Error reloading model: {str(e)}")
+        return jsonify({
+            'status': 'error',
+            'error': str(e)
+        }), 500
+
+
 if __name__ == '__main__':
     # Load model at startup
     print("Initializing Flask app...")

@@ -4,10 +4,14 @@
 
 ## Tính năng
 
-- 📤 Upload ảnh quần áo/phụ kiện
-- 🔮 Dự đoán class sử dụng model từ Databricks UC
-- 📊 Hiển thị top 3 dự đoán với độ tin cậy
-- 🎨 Giao diện đẹp, dễ sử dụng
+-  Upload ảnh quần áo/phụ kiện (click hoặc drag & drop)
+-  Dự đoán class sử dụng model từ Databricks UC
+-  Hiển thị top 3 dự đoán với độ tin cậy và visualization
+-  Reload model từ Databricks UC mà không cần restart app
+-  Hiển thị thông tin model chi tiết (version, metrics, hyperparameters)
+-  Giao diện đẹp, responsive, dễ sử dụng
+-  Docker support với CI/CD pipeline
+-  Bảo mật với environment variables
 
 ## Yêu cầu
 
@@ -118,6 +122,12 @@ Xử lý prediction từ ảnh upload
 
 ### GET `/health`
 Health check endpoint để kiểm tra model đã load thành công chưa
+
+### GET `/model-info`
+Lấy thông tin chi tiết về model đang được sử dụng
+
+### POST `/reload-model`
+Reload model từ Databricks UC (không cần restart app)
 
 ## Xử lý Ảnh
 
